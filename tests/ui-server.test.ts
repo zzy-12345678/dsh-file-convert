@@ -18,11 +18,17 @@ const api = (path: string, init?: RequestInit) =>
   })
 
 describe('local web UI server', () => {
-  it('serves the drag-and-drop page with an injected session token', async () => {
+  it('serves the drag-and-drop page with an injected session token and the UI catalog', async () => {
     const page = await (await fetch(server.url)).text()
-    expect(page).toContain('把文件拖到这里')
+    // Copy lives in the catalog, not in the markup: the shell carries keys only.
+    expect(page).toContain('data-i18n="drop.title"')
+    expect(page).toContain('"drop.title":"Перетащите файлы сюда"')
+    expect(page).toContain('"drop.title":"把文件拖到这里"')
+    expect(page).toContain('"drop.title":"Drop files here"')
+    // Both placeholders are substituted before the page leaves the server.
     expect(page).toContain(server.token)
     expect(page).not.toContain('__DSH_UI_TOKEN__')
+    expect(page).not.toContain('__DSH_UI_I18N__')
     // standalone mode is mounted at the origin root, so the base is empty
     expect(page).toContain("const BASE = '';")
   })

@@ -56,7 +56,10 @@ describe('UI mounted on the DSH web server', () => {
     const page = await fetch(`${base}/dsh-file-convert/`)
     expect(page.status).toBe(200)
     const html = await page.text()
-    expect(html).toContain('把文件拖到这里')
+    // The shell is locale-agnostic: keys in the markup, the catalog injected.
+    expect(html).toContain('data-i18n="drop.title"')
+    expect(html).toContain('"drop.title":"Перетащите файлы сюда"')
+    expect(html).not.toContain('__DSH_UI_I18N__')
     // the page must address the API under the mount prefix, not the origin root
     expect(html).toContain(`const BASE = '/dsh-file-convert'`)
 

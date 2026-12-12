@@ -34,6 +34,23 @@
         })
       }
 
+      // The tab label follows the browser language; the page itself localizes
+      // the whole UI (see src/ui/i18n.ts).
+      var LABELS = { en: 'File converter', ru: 'Конвертер файлов', zh: '文件转换' }
+
+      function tabLabel() {
+        var tags = (typeof navigator !== 'undefined' && navigator && navigator.languages && navigator.languages.length)
+          ? navigator.languages
+          : [(typeof navigator !== 'undefined' && navigator && navigator.language) || '']
+        for (var i = 0; i < tags.length; i += 1) {
+          var tag = String(tags[i]).toLowerCase()
+          if (tag.indexOf('ru') === 0) return LABELS.ru
+          if (tag.indexOf('zh') === 0) return LABELS.zh
+          if (tag.indexOf('en') === 0) return LABELS.en
+        }
+        return LABELS.en
+      }
+
       var mod = {}
       mod.inject = ['slots']
       mod.apply = function (ctx) {
@@ -43,9 +60,7 @@
               name: 'conversation.view',
               id: 'dsh-file-convert',
               order: 30,
-              label: function () {
-                return '文件转换'
-              },
+              label: tabLabel,
             },
             ConverterView,
           )

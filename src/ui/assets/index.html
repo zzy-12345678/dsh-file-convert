@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>dsh-file-convert · 本地文件转换</title>
+<title>dsh-file-convert</title>
 <style>
   :root {
     color-scheme: light dark;
@@ -25,8 +25,10 @@
     display: flex; flex-direction: column; align-items: center; padding: 32px 16px 64px;
   }
   header { width: 100%; max-width: 860px; margin-bottom: 20px; }
+  .header-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
   h1 { font-size: 20px; margin: 0 0 4px; }
   h1 small { color: var(--muted); font-weight: 400; margin-left: 8px; font-size: 13px; }
+  #lang { max-width: 150px; flex: none; }
   #status-line { color: var(--muted); font-size: 13px; }
   #drop {
     width: 100%; max-width: 860px; border: 2px dashed var(--border); border-radius: 14px;
@@ -134,6 +136,7 @@
   .downloads a { color: var(--accent); text-decoration: none; font-size: 13px; word-break: break-all; }
   .downloads a:hover { text-decoration: underline; }
   footer { width: 100%; max-width: 860px; margin-top: 28px; color: var(--muted); font-size: 12px; }
+  footer span { display: block; }
   @media (prefers-reduced-motion: reduce) {
     * { animation: none !important; transition: none !important; }
   }
@@ -141,28 +144,103 @@
 </head>
 <body>
 <header>
-  <h1>dsh-file-convert <small>本地优先 · 文件不出本机</small></h1>
-  <div id="status-line">正在加载能力矩阵…</div>
+  <div class="header-top">
+    <h1>dsh-file-convert <small data-i18n="header.tagline"></small></h1>
+    <select id="lang" data-i18n-aria="lang.aria"></select>
+  </div>
+  <div id="status-line"></div>
 </header>
 
-<div id="drop" role="button" aria-label="拖入或点击选择文件">
+<div id="drop" role="button" data-i18n-aria="drop.aria">
   <div class="icon">📥</div>
-  <div class="main">把文件拖到这里</div>
-  <div class="sub">或点击选择文件 · 支持多选 · 一次转换一个，自动排队</div>
+  <div class="main" data-i18n="drop.title"></div>
+  <div class="sub" data-i18n="drop.sub"></div>
 </div>
 <input id="picker" type="file" multiple hidden>
 
 <div id="files"></div>
 
 <footer>
-  转换在本机完成（图片/PDF/数据开箱即用；音视频/Office/PDF 压缩依赖本机已安装的 ffmpeg / LibreOffice / Ghostscript）。
-  上传仅发送到本机 127.0.0.1 服务，超时上限与大小限制见服务端配置。
+  <span data-i18n="footer.local"></span>
+  <span data-i18n="footer.upload"></span>
 </footer>
 
 <script>
+/** Catalog injected by the server (`__DSH_UI_I18N__`), one dictionary per locale. */
+const I18N = __DSH_UI_I18N__;
 const TOKEN = '__DSH_UI_TOKEN__';
 /** Mount prefix of this UI ('' when served standalone at the origin root). */
 const BASE = '__DSH_UI_BASE__';
+
+/** Browser preference is persisted under this key by the language switcher. */
+const LANG_KEY = 'dsh-file-convert:lang';
+const HTML_LANG = { en: 'en', ru: 'ru', zh: 'zh-CN' };
+const LANG_CHOICES = [['en', 'English'], ['ru', 'Русский'], ['zh', '中文']];
+
+/** Query overrides the stored choice, which overrides the browser preference. */
+function detectLang() {
+  const wanted = new URLSearchParams(location.search).get('lang');
+  if (wanted && I18N[wanted]) return wanted;
+  try {
+    const saved = localStorage.getItem(LANG_KEY);
+    if (saved && I18N[saved]) return saved;
+  } catch { /* storage can be blocked; the browser preference still works */ }
+  const tags = (navigator.languages && navigator.languages.length)
+    ? navigator.languages
+    : [navigator.language || ''];
+  for (const tag of tags) {
+    const base = String(tag).toLowerCase();
+    if (base.startsWith('ru')) return 'ru';
+    if (base.startsWith('zh')) return 'zh';
+    if (base.startsWith('en')) return 'en';
+  }
+  return 'en';
+}
+
+let LANG = detectLang();
+
+/** One message in the current locale, `{name}` slots filled from `vars`. */
+function t(key, vars) {
+  const dict = I18N[LANG] || I18N.en || {};
+  const template = dict[key] !== undefined ? dict[key] : ((I18N.en || {})[key] !== undefined ? I18N.en[key] : key);
+  if (!vars) return template;
+  return template.replace(/\{(\w+)\}/g, (match, name) => (
+    vars[name] === undefined ? match : String(vars[name])
+  ));
+}
+
+/** Fill every `data-i18n` / `data-i18n-aria` seat and the document metadata. */
+function applyStaticText() {
+  document.documentElement.lang = HTML_LANG[LANG] || 'en';
+  document.title = t('doc.title');
+  for (const node of document.querySelectorAll('[data-i18n]')) {
+    node.textContent = t(node.getAttribute('data-i18n'));
+  }
+  for (const node of document.querySelectorAll('[data-i18n-aria]')) {
+    node.setAttribute('aria-label', t(node.getAttribute('data-i18n-aria')));
+  }
+}
+
+/** Language switcher: remember the choice and reload so every card re-renders. */
+function buildLangSwitch() {
+  const select = document.getElementById('lang');
+  for (const [id, label] of LANG_CHOICES) {
+    const option = document.createElement('option');
+    option.value = id;
+    option.textContent = label;
+    if (id === LANG) option.selected = true;
+    select.appendChild(option);
+  }
+  select.addEventListener('change', () => {
+    try { localStorage.setItem(LANG_KEY, select.value); } catch { /* choice lives for this page only */ }
+    // Drop a deep-link override so the saved choice wins on the reload.
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+    location.reload();
+  });
+}
+
 const drop = document.getElementById('drop');
 const picker = document.getElementById('picker');
 const filesEl = document.getElementById('files');
@@ -178,22 +256,22 @@ const PREFERRED = { png: 'jpg', jpg: 'webp', webp: 'png', svg: 'png', pdf: 'png'
 /** Output extensions worth rendering as an inline thumbnail preview. */
 const IMAGE_OUTPUTS = new Set(['png', 'jpg', 'jpeg', 'webp', 'gif']);
 
-/** 中文主文案：按错误码映射；英文原始 message 作为技术细节展示。 */
-const CODE_TEXT = {
-  unsupported_conversion: '不支持的转换',
-  missing_dependency: '缺少外部依赖',
-  invalid_input: '输入无效',
-  output_exists: '输出文件已存在',
-  timeout: '转换超时',
-  cancelled: '已取消',
-  conversion_failed: '转换失败',
+/** Error code → message key; the raw server message stays as a technical detail. */
+const CODE_KEYS = {
+  unsupported_conversion: 'error.code.unsupported_conversion',
+  missing_dependency: 'error.code.missing_dependency',
+  invalid_input: 'error.code.invalid_input',
+  output_exists: 'error.code.output_exists',
+  timeout: 'error.code.timeout',
+  cancelled: 'error.code.cancelled',
+  conversion_failed: 'error.code.conversion_failed',
 };
 
-/** HTTP 层错误码：服务端不再回传异常详情，这里给固定中文文案。 */
-const HTTP_TEXT = {
-  upload_too_large: '文件超出上传上限',
-  empty_upload: '上传内容为空',
-  internal_error: '本地服务处理失败，请稍后重试',
+/** HTTP-level error code → message key (the server sends no details). */
+const HTTP_KEYS = {
+  upload_too_large: 'error.http.upload_too_large',
+  empty_upload: 'error.http.empty_upload',
+  internal_error: 'error.http.internal_error',
 };
 
 /** DOM helper: the page never assigns innerHTML, so file names and server
@@ -213,14 +291,14 @@ let running = false;
 const lightbox = el('div', 'lightbox');
 const lightboxImg = el('img');
 const lightboxClose = el('button', 'lightbox-close', '✕');
-lightboxClose.setAttribute('aria-label', '关闭预览');
 const zoomLabel = el('span', 'lightbox-zoom', '100%');
 const zoomInBtn = el('button', 'lightbox-tool', '＋');
-zoomInBtn.setAttribute('aria-label', '放大');
 const zoomOutBtn = el('button', 'lightbox-tool', '−');
-zoomOutBtn.setAttribute('aria-label', '缩小');
-const zoomResetBtn = el('button', 'lightbox-tool', '适应窗口');
-zoomResetBtn.setAttribute('aria-label', '重置缩放');
+const zoomResetBtn = el('button', 'lightbox-tool', t('lightbox.fit'));
+lightboxClose.setAttribute('aria-label', t('lightbox.close'));
+zoomInBtn.setAttribute('aria-label', t('lightbox.zoomIn'));
+zoomOutBtn.setAttribute('aria-label', t('lightbox.zoomOut'));
+zoomResetBtn.setAttribute('aria-label', t('lightbox.reset'));
 const zoomBar = el('div', 'lightbox-bar');
 zoomBar.append(zoomOutBtn, zoomLabel, zoomInBtn, zoomResetBtn);
 lightbox.append(lightboxImg, zoomBar, lightboxClose);
@@ -332,10 +410,10 @@ window.addEventListener('keydown', (e) => {
 });
 
 function fmtBytes(n) {
-  if (n < 1024) return n + ' B';
-  if (n < 1048576) return (n / 1024).toFixed(1) + ' KB';
-  if (n < 1073741824) return (n / 1048576).toFixed(1) + ' MB';
-  return (n / 1073741824).toFixed(2) + ' GB';
+  if (n < 1024) return n + ' ' + t('unit.byte');
+  if (n < 1048576) return (n / 1024).toFixed(1) + ' ' + t('unit.kb');
+  if (n < 1073741824) return (n / 1048576).toFixed(1) + ' ' + t('unit.mb');
+  return (n / 1073741824).toFixed(2) + ' ' + t('unit.gb');
 }
 
 function extOf(name) {
@@ -370,17 +448,22 @@ async function loadCaps() {
   const data = await res.json();
   CAPS = data.conversions || [];
   const available = CAPS.filter(c => c.available).length;
-  statusLine.textContent = `共 ${CAPS.length} 种转换，本机可用 ${available} 种 · 单次超时 ${data.limits?.timeoutMinutes ?? 30} 分钟 · 上限 ${fmtBytes(data.limits?.maxUploadBytes ?? 0)}`;
+  statusLine.textContent = t('status.summary', {
+    total: CAPS.length,
+    available,
+    timeout: data.limits?.timeoutMinutes ?? 30,
+    limit: fmtBytes(data.limits?.maxUploadBytes ?? 0),
+  });
   sessionStorage.removeItem('dsh-ui-stale');
   for (const state of pendingSelects.splice(0)) rebuildTarget(state);
 }
 
 /** Drives the status line and offers a retry when the matrix cannot load. */
 function loadCapsShown() {
-  statusLine.textContent = '正在加载能力矩阵…';
+  statusLine.textContent = t('status.loading');
   loadCaps().catch(() => {
-    statusLine.textContent = '无法加载能力矩阵（服务未就绪？）';
-    const retry = el('button', 'link', '重试');
+    statusLine.textContent = t('status.failed');
+    const retry = el('button', 'link', t('status.retry'));
     retry.addEventListener('click', loadCapsShown);
     statusLine.append(' ', retry);
   });
@@ -397,17 +480,18 @@ function targetOptions(fromGuess) {
   const ordered = [...groups.entries()].sort((a, b) =>
     (b[0] === fromGuess) - (a[0] === fromGuess));
   const sel = document.createElement('select');
-  const placeholder = el('option', null, '选择目标格式');
+  const placeholder = el('option', null, t('select.placeholder'));
   placeholder.value = '';
   placeholder.disabled = true;
   placeholder.selected = true;
   sel.appendChild(placeholder);
   for (const [from, caps] of ordered) {
     const group = el('optgroup');
-    group.label = `源格式 ${from}`;
+    group.label = t('select.group', { from });
     for (const cap of caps) {
       if (!cap.available) continue;
-      const option = el('option', null, `${from} → ${cap.to}${cap.experimental ? '（实验）' : ''}`);
+      const suffix = cap.experimental ? t('select.experimental') : '';
+      const option = el('option', null, `${from} → ${cap.to}${suffix}`);
       option.value = `${from}>${cap.to}`;
       group.appendChild(option);
     }
@@ -434,8 +518,8 @@ function addFiles(list) {
 
     const rowActions = el('div', 'row actions');
     const targetSlot = el('span', 'target-slot');
-    const goBtn = el('button', 'go', '开始转换');
-    const rmBtn = el('button', 'remove link', '移除');
+    const goBtn = el('button', 'go', t('card.convert'));
+    const rmBtn = el('button', 'remove link', t('card.remove'));
     rowActions.append(targetSlot, goBtn, rmBtn);
 
     const progress = el('div', 'progress');
@@ -473,12 +557,12 @@ function addFiles(list) {
 
     goBtn.addEventListener('click', () => {
       if (state.phase !== 'idle' && state.phase !== 'done') return;
-      if (!state.sel.value) { setMsg(state, '请先选择目标格式。', 'err', false); return; }
+      if (!state.sel.value) { setMsg(state, t('card.needTarget'), 'err', false); return; }
       clearResults();
       state.to = state.sel.value.split('>')[1];
       state.phase = 'queued';
       goBtn.disabled = true;
-      rmBtn.textContent = '取消';
+      rmBtn.textContent = t('card.cancel');
       queue.push(state);
       updateQueuePositions();
       pump();
@@ -513,7 +597,7 @@ function setMsg(job, text, kind, spinning) {
 function updateQueuePositions() {
   queue.forEach((job, index) => {
     if (job.phase !== 'queued') return;
-    setMsg(job, index === 0 ? '即将开始…' : `排队中 · 前面还有 ${index} 个`, '', false);
+    setMsg(job, index === 0 ? t('queue.next') : t('queue.position', { n: index }), '', false);
   });
 }
 
@@ -542,12 +626,12 @@ function convert(job) {
       }
       job.phase = 'idle';
       goBtn.disabled = false;
-      rmBtn.textContent = '移除';
+      rmBtn.textContent = t('card.remove');
       resolve();
     };
 
     job.phase = 'running';
-    setMsg(job, '上传中 0%', '', false);
+    setMsg(job, t('upload.start'), '', false);
     progress.classList.add('on');
     progress.classList.remove('indeterminate');
     bar.style.width = '0%';
@@ -561,36 +645,37 @@ function convert(job) {
       if (!e.lengthComputable) return;
       const pct = Math.round((e.loaded / e.total) * 100);
       bar.style.width = pct + '%';
-      setMsg(job, `上传中 ${pct}%`, '', false);
+      setMsg(job, t('upload.progress', { pct }), '', false);
     };
     xhr.upload.onload = () => {
       progress.classList.add('indeterminate');
-      setMsg(job, '转换中…', '', true);
+      setMsg(job, t('convert.running'), '', true);
     };
-    xhr.onerror = () => fail('网络错误：本地服务无响应。');
-    xhr.onabort = () => fail('已取消。');
+    xhr.onerror = () => fail(t('error.network'));
+    xhr.onabort = () => fail(t('error.cancelled'));
     xhr.onload = () => {
       if (xhr.status === 403 && reloadForFreshToken()) return;
       progress.classList.remove('on', 'indeterminate');
       const data = xhr.response || {};
       if (xhr.status !== 200 && !data.ok) {
-        return fail(HTTP_TEXT[data.code] || `服务错误（HTTP ${xhr.status}）`);
+        return fail(t(HTTP_KEYS[data.code] || 'error.http.internal_error', { status: xhr.status }));
       }
       if (!data.ok) {
         job.phase = 'idle';
         goBtn.disabled = false;
-        rmBtn.textContent = '移除';
+        rmBtn.textContent = t('card.remove');
         // The server reports the real detected source format; align the picker.
         if (data.from) {
           const wanted = `${data.from}>`;
           const opt = [...sel.options].find(o => o.value.startsWith(wanted));
           if (opt) { sel.value = opt.value; }
         }
-        return fail(`${CODE_TEXT[data.code] || '转换失败'}：`, [data.message, data.hint].filter(Boolean).join(' '));
+        return fail(t(CODE_KEYS[data.code] || 'error.code.conversion_failed') + ':',
+          [data.message, data.hint].filter(Boolean).join(' '));
       }
       bar.style.width = '100%';
       for (const f of data.files) {
-        const link = el('a', null, `⬇ ${f.name}（${fmtBytes(f.bytes)}）`);
+        const link = el('a', null, `⬇ ${f.name} (${fmtBytes(f.bytes)})`);
         link.href = f.url;
         link.download = '';
         downloads.appendChild(link);
@@ -603,21 +688,27 @@ function convert(job) {
             const thumb = el('img');
             thumb.src = url;
             thumb.alt = f.name;
-            thumb.title = '点击查看大图';
+            thumb.title = t('thumb.title');
             thumb.addEventListener('click', () => openLightbox(url));
             preview.appendChild(thumb);
           })
           .catch(() => { /* preview is best-effort; the download link remains */ });
       }
-      const note = `完成：${data.from} → ${data.to}，${fmtBytes(data.bytesIn)} → ${fmtBytes(data.bytesOut)}，用时 ${(data.durationMs / 1000).toFixed(1)}s`;
+      const note = t('done.summary', {
+        from: data.from,
+        to: data.to,
+        in: fmtBytes(data.bytesIn),
+        out: fmtBytes(data.bytesOut),
+        sec: (data.durationMs / 1000).toFixed(1),
+      });
       setMsg(job, note, 'ok', false);
       if (data.warnings && data.warnings.length) {
-        card.appendChild(el('div', 'msg on warn msg-extra', '⚠ ' + data.warnings.join('；')));
+        card.appendChild(el('div', 'msg on warn msg-extra', '⚠ ' + data.warnings.join(t('warnings.separator'))));
       }
       job.phase = 'done';
       // Stay enabled: the same file can pick another target and convert again.
       goBtn.disabled = false;
-      rmBtn.textContent = '移除';
+      rmBtn.textContent = t('card.remove');
       resolve();
     };
     xhr.send(file);
@@ -640,6 +731,8 @@ for (const type of ['dragover', 'drop']) {
   window.addEventListener(type, (e) => e.preventDefault());
 }
 
+applyStaticText();
+buildLangSwitch();
 loadCapsShown();
 </script>
 </body>

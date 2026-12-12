@@ -25,6 +25,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { createRouter, defaultOutputPath, parseFormatArg, FORMAT_IDS } from '../core/index.js'
 import type { Logger } from '../core/types.js'
+import { uiMessagesJson } from './i18n.js'
 
 export interface UiHandlerOptions {
   /** Per-conversion deadline. Default 30 min - UI users convert long videos. */
@@ -95,11 +96,15 @@ export async function createUiHandler(options: UiHandlerOptions = {}): Promise<U
   }
 
   let htmlCache: string | undefined
+  // The page picks its locale in the browser; the catalog rides along with the
+  // document so the server stays locale-agnostic and one file remains the shell.
+  const messagesJson = uiMessagesJson()
   async function indexHtml(): Promise<string> {
     htmlCache ??= await fs.readFile(path.join(assetsDir(), 'index.html'), 'utf8')
     return htmlCache
       .replaceAll('__DSH_UI_TOKEN__', token)
       .replaceAll('__DSH_UI_BASE__', basePath)
+      .replaceAll('__DSH_UI_I18N__', () => messagesJson)
   }
 
   async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {

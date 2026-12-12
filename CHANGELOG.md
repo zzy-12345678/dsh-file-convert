@@ -1,3 +1,15 @@
+## [Unreleased]
+
+### Added
+
+- Interface languages for the drag-and-drop page and the DSH tab label: English, Russian and Chinese copy from one typed catalog (`src/ui/i18n.ts`). The page picks the locale from `?lang=`, then the saved switcher choice, then `navigator.languages`, and the header switcher persists the choice.
+- Tests that assert locale parity, identical interpolation slots and locale resolution, so a new string cannot ship in one language only.
+
+### Changed
+
+- The page markup carries message keys instead of copy; the server injects the catalog next to the session token, keeping the UI locale-agnostic without a second asset request.
+- Units (B/KB/MB/GB), status line, queue positions and error codes are localized too.
+
 ## [1.1.0] - 2026-11-06
 
 ### Added

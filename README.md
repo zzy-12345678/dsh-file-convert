@@ -178,7 +178,7 @@ dsh-file-convert UI is running at http://127.0.0.1:5757/ (opened in your browser
 
 The engine ships with a zero-dependency web app: drag files into the browser, pick a target format, download the result. Everything runs on your machine. It is available two ways:
 
-- **Native in DSH Desktop** (default): the plugin mounts the app at `/dsh-file-convert` on the DSH web server and injects a client bundle that adds a "文件转换" tab to the conversation view — click the tab and the converter appears in place, no extra server. The iframe talks to the same origin, and the DSH host's own gate protects it.
+- **Native in DSH Desktop** (default): the plugin mounts the app at `/dsh-file-convert` on the DSH web server and injects a client bundle that adds a converter tab to the conversation view — the tab is labelled in your browser language ("File converter", "Конвертер файлов", "文件转换"). Click it and the converter appears in place, no extra server. The iframe talks to the same origin, and the DSH host's own gate protects it.
 - **Standalone** (`npm run ui`, or ask the agent to call `open_ui`): its own server on `http://127.0.0.1:5757` (walks up to the next free port if taken), gated by a random per-session token. Useful outside DSH or when you want the converter in a normal browser window.
 
 Feature parity in both modes:
@@ -188,6 +188,12 @@ Feature parity in both modes:
 - Closing the tab mid-conversion aborts the underlying work (the same true-cancellation semantics as the tools).
 - Standalone security: binds to `127.0.0.1` only and refuses any other interface; every API call requires a random per-session token.
 - Standalone flags: `--port` (default 5757), `--no-open`, `--timeout-min` (default 30 per conversion), `--max-upload-mb` (default 2048).
+
+### Interface languages
+
+The page ships **English, Russian and Chinese** copy from one typed catalog (`src/ui/i18n.ts`), and picks the locale in this order: `?lang=ru|en|zh`, the choice saved by the in-page switcher, `navigator.languages`, then English. The switcher in the header stores the choice and reloads, so every card, message and unit re-renders in the new language; a `?lang=` deep link wins until the switcher is used, and the switcher then drops the override from the URL. The DSH tab label follows the browser language the same way.
+
+The server stays locale-agnostic: it injects the whole catalog into the document next to the session token, so a missing or extra key is a compile error rather than a stray English string at runtime, and tests assert locale parity plus identical `{placeholder}` slots across locales.
 
 ## Plugin config
 

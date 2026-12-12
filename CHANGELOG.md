@@ -1,3 +1,9 @@
+## [Unreleased]
+
+### Fixed
+
+- `scripts/copy-ui-assets.mjs` no longer calls `fs.cpSync(..., { recursive: true })`. On Node 24.13/Windows that call aborts the process with `0xC0000409` (after copying the entries), so `npm run build` — and the `prepare` step of a git install — failed with no error message. The tree is now walked by hand, and a `tests/build-assets.test.ts` regression test covers the copy.
+
 ## [1.1.0] - 2026-11-06
 
 ### Added

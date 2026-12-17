@@ -1,10 +1,44 @@
 import fs from 'node:fs/promises'
 import http from 'node:http'
 import vm from 'node:vm'
-import { SlotCore } from '@deepseek-ai/dsh-client-ui-slots'
+import { createRequire } from 'node:module'
 import { afterAll, describe, expect, it } from 'vitest'
 import { createUiHandler } from '../src/ui/server.js'
 import { tmpDir, writeTransparentPng } from './helpers.js'
+
+type SlotEntry = { options: Record<string, unknown>; component: unknown }
+type SlotCoreLike = {
+  register(options: Record<string, unknown>, component: unknown): () => void
+  entriesOfSlot(name: string): SlotEntry[]
+}
+
+/**
+ * DSH 0.2 exported the slot core from the package root. DSH 0.3 keeps the
+ * browser slot core in the `/client` bundle because the package root is now
+ * the empty immediately-loaded Host row. Load whichever shape the host ships.
+ */
+async function loadHostSlotCore(): Promise<new () => SlotCoreLike> {
+  const root = await import('@deepseek-ai/dsh-client-ui-slots') as {
+    SlotCore?: new () => SlotCoreLike
+  }
+  if (root.SlotCore) return root.SlotCore
+
+  const require = createRequire(import.meta.url)
+  const bundle = await fs.readFile(require.resolve('@deepseek-ai/dsh-client-ui-slots/client'), 'utf8')
+  let exported: { SlotCore?: new () => SlotCoreLike } | undefined
+  vm.runInNewContext(bundle, {
+    queueMicrotask,
+    window: {
+      __ModuleLoader__: {
+        load(entry: { factory(load: (id: string) => unknown): unknown }) {
+          exported = entry.factory(() => undefined) as typeof exported
+        },
+      },
+    },
+  })
+  if (!exported?.SlotCore) throw new Error('The installed DSH slot package exposes no SlotCore implementation')
+  return exported.SlotCore
+}
 
 interface RecordedRoute {
   kind: 'prefix' | 'exact'
@@ -107,6 +141,7 @@ describe('UI mounted on the DSH web server', () => {
 describe('DSH client bundle', () => {
   it('registers and disposes the converter with the actual host slot registry', async () => {
     const code = await fs.readFile(new URL('../src/ui/assets/client.js', import.meta.url), 'utf8')
+    const SlotCore = await loadHostSlotCore()
     const slots = new SlotCore()
     slots.register({
       name: 'root',

@@ -80,7 +80,7 @@ jobs:
           cache: npm
       - run: npm install -g npm@11.6.2
       - run: npm ci
-      - name: Build and test with the complete DSH 0.2.1-rc.5 peer graph
+      - name: Build and test all previously supported DSH 0.2.x peer graphs
         run: npm run test:compat
 
   package:

@@ -6,7 +6,7 @@
 
 > **非官方社区插件。** 与 DeepSeek 官方无隶属关系。
 
-> **兼容性：** v1.3.0+ 明确支持 DeepSeek Harness Desktop **0.3.0-rc.3**，并继续支持已验证的 **0.2.1-rc.5、0.2.2-rc.1、0.2.2-rc.3 和 0.2.2-rc.5**。每个宿主版本都有匹配的 peer 分支和独立运行时依赖图。v1.0.x 仍保留 0.2.1-rc.5 基线，其他宿主需单独验证。需要 Node.js `^22.19.0 || >=24.0.0`。详见[安装、升级与回退说明](./STABILITY.md)。
+> **兼容性：** v1.3.0+ 明确支持 DeepSeek Harness Desktop **0.3.0-rc.3 和 0.3.0-rc.4**，并继续支持已验证的 **0.2.1-rc.5、0.2.2-rc.1、0.2.2-rc.3 和 0.2.2-rc.5**。每个宿主版本都有匹配的 peer 分支和独立运行时依赖图。v1.0.x 仍保留 0.2.1-rc.5 基线，其他宿主需单独验证。插件需要 Node.js `^22.19.0 || >=24.0.0`；使用宿主 CLI 时还需满足宿主自身的 Node.js 要求。详见[安装、升级与回退说明](./STABILITY.md)。
 
 ## 为什么做这个
 
@@ -253,12 +253,13 @@ Windows 可运行 `scripts\prepare-release.cmd`，依次安装、构建、测试
 | DeepSeek Harness Desktop（新增基线） | 0.2.2-rc.3 |
 | DeepSeek Harness Desktop（新增基线） | 0.2.2-rc.5 |
 | DeepSeek Harness Desktop（新增基线） | 0.3.0-rc.3 |
-| @deepseek-ai/dsh-tools | `0.2.1-rc.5`、`0.2.2-rc.1`、`0.2.2-rc.3`、`0.2.2-rc.5` 或 `0.3.0-rc.3`，与宿主匹配 |
-| @deepseek-ai/cordis | `4.0.5`（DSH 0.2.1-rc.5）、`4.1.0`（DSH 0.2.2-rc.1 / rc.3 / rc.5）或 `4.2.1`（DSH 0.3.0-rc.3） |
+| DeepSeek Harness Desktop（新增基线） | 0.3.0-rc.4 |
+| @deepseek-ai/dsh-tools | `0.2.1-rc.5`、`0.2.2-rc.1`、`0.2.2-rc.3`、`0.2.2-rc.5`、`0.3.0-rc.3` 或 `0.3.0-rc.4`，与宿主匹配 |
+| @deepseek-ai/cordis | `4.0.5`（DSH 0.2.1-rc.5）、`4.1.0`（DSH 0.2.2-rc.1 / rc.3 / rc.5）或 `4.2.1`（DSH 0.3.0-rc.3 / rc.4） |
 | @deepseek-ai/schemastery | 3.18.5 |
 | Node.js | `^22.19.0 \|\| >=24.0.0`（CI 覆盖 22 和 Windows 24） |
 
-1.0.x 保持原有 0.2.1-rc.5 基线；1.1.x 新增 0.2.2-rc.1，1.2.0 新增 0.2.2-rc.3，1.2.1 新增 0.2.2-rc.5，1.3.0 新增 0.3.0-rc.3，同时保留旧宿主支持。`npm run test:compat` 会在隔离目录中重新安装全部四个旧版 peer 依赖图并构建、测试；常规 CI 使用 0.3.0-rc.3 依赖图。新版仍提供本插件使用的 `defineTool`、规范输出和 `ctx.tools.register` 契约；兼容测试也覆盖实际 0.3 Cordis 配置校验器与 UI 插槽实现。前端只注入拥有会话视图插槽的 conversation 包，不再请求已移除的框架包。保留参数校验和宿主兼容性检查，不自动声明支持其他 rc。详见 [STABILITY.md](./STABILITY.md)。
+1.0.x 保持原有 0.2.1-rc.5 基线；1.1.x 新增 0.2.2-rc.1，1.2.0 新增 0.2.2-rc.3，1.2.1 新增 0.2.2-rc.5，1.3.0 新增 0.3.0-rc.3 和 0.3.0-rc.4，同时保留旧宿主支持。`npm run test:compat` 会在隔离目录中重新安装全部五个旧版 peer 依赖图并构建、测试；常规 CI 使用 0.3.0-rc.4 依赖图。新版仍提供本插件使用的 `defineTool`、规范输出和 `ctx.tools.register` 契约；兼容测试也覆盖实际 0.3 Cordis 配置校验器与 UI 插槽实现。rc.4 的工具与插槽实现和 rc.3 相同。前端只注入拥有会话视图插槽的 conversation 包，不再请求已移除的框架包。保留参数校验和宿主兼容性检查，不自动声明支持其他 rc。详见 [STABILITY.md](./STABILITY.md)。
 
 ## Roadmap
 

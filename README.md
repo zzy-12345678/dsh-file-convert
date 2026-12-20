@@ -6,7 +6,7 @@ Convert images, PDFs and data files directly inside your DSH agent sessions — 
 
 > **Unofficial community plugin.** Not affiliated with or endorsed by DeepSeek.
 
-> **Compatibility:** v1.3.0+ explicitly supports DeepSeek Harness Desktop **0.3.0-rc.3**, plus the verified **0.2.1-rc.5, 0.2.2-rc.1, 0.2.2-rc.3 and 0.2.2-rc.5** baselines. Each host has a matching peer-version branch and runtime dependency graph. The v1.0.x line remains available for 0.2.1-rc.5. Other hosts require separate verification. Node.js `^22.19.0 || >=24.0.0` is required. See [installation, upgrades and rollback](./STABILITY.md).
+> **Compatibility:** v1.3.0+ explicitly supports DeepSeek Harness Desktop **0.3.0-rc.3 and 0.3.0-rc.4**, plus the verified **0.2.1-rc.5, 0.2.2-rc.1, 0.2.2-rc.3 and 0.2.2-rc.5** baselines. Each host has a matching peer-version branch and runtime dependency graph. The v1.0.x line remains available for 0.2.1-rc.5. Other hosts require separate verification. The plugin requires Node.js `^22.19.0 || >=24.0.0`; also follow the host's own Node.js requirement when using its CLI. See [installation, upgrades and rollback](./STABILITY.md).
 
 ## Why
 
@@ -273,12 +273,13 @@ Add a conversion = add one capability row + implement it in a converter. Add a b
 | DeepSeek Harness Desktop (additional baseline) | 0.2.2-rc.3 |
 | DeepSeek Harness Desktop (additional baseline) | 0.2.2-rc.5 |
 | DeepSeek Harness Desktop (new baseline) | 0.3.0-rc.3 |
-| @deepseek-ai/dsh-tools | `0.2.1-rc.5`, `0.2.2-rc.1`, `0.2.2-rc.3`, `0.2.2-rc.5` or `0.3.0-rc.3`, matching the host |
-| @deepseek-ai/cordis | `4.0.5` (DSH 0.2.1-rc.5), `4.1.0` (DSH 0.2.2-rc.1 / rc.3 / rc.5), or `4.2.1` (DSH 0.3.0-rc.3) |
+| DeepSeek Harness Desktop (new baseline) | 0.3.0-rc.4 |
+| @deepseek-ai/dsh-tools | `0.2.1-rc.5`, `0.2.2-rc.1`, `0.2.2-rc.3`, `0.2.2-rc.5`, `0.3.0-rc.3` or `0.3.0-rc.4`, matching the host |
+| @deepseek-ai/cordis | `4.0.5` (DSH 0.2.1-rc.5), `4.1.0` (DSH 0.2.2-rc.1 / rc.3 / rc.5), or `4.2.1` (DSH 0.3.0-rc.3 / rc.4) |
 | @deepseek-ai/schemastery | 3.18.5 |
 | Node.js | `^22.19.0 \|\| >=24.0.0` (CI covers 22 and Windows 24) |
 
-The 1.0.x line keeps its original 0.2.1-rc.5 baseline; 1.1.x adds 0.2.2-rc.1, 1.2.0 adds 0.2.2-rc.3, 1.2.1 adds 0.2.2-rc.5, and 1.3.0 adds 0.3.0-rc.3 while retaining the older hosts. All four older peer graphs are rebuilt and tested separately with `npm run test:compat`; normal CI uses the 0.3.0-rc.3 graph. The new runtime retains the `defineTool`, canonical output and `ctx.tools.register` contracts used here; the compatibility tests also exercise the actual 0.3 Cordis config validator and UI slot implementation. The client injects the conversation package, which owns the view slot, without requesting retired framework packages. Host compatibility checks remain enabled. Other DSH release candidates are not implicitly supported. See [STABILITY.md](./STABILITY.md).
+The 1.0.x line keeps its original 0.2.1-rc.5 baseline; 1.1.x adds 0.2.2-rc.1, 1.2.0 adds 0.2.2-rc.3, 1.2.1 adds 0.2.2-rc.5, and 1.3.0 adds 0.3.0-rc.3 and 0.3.0-rc.4 while retaining the older hosts. All five older peer graphs are rebuilt and tested separately with `npm run test:compat`; normal CI uses the 0.3.0-rc.4 graph. The new runtime retains the `defineTool`, canonical output and `ctx.tools.register` contracts used here; the compatibility tests also exercise the actual 0.3 Cordis config validator and UI slot implementation. The rc.4 tool and slot implementations are unchanged from rc.3. The client injects the conversation package, which owns the view slot, without requesting retired framework packages. Host compatibility checks remain enabled. Other DSH release candidates are not implicitly supported. See [STABILITY.md](./STABILITY.md).
 
 ## Roadmap
 

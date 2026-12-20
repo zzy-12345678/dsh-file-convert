@@ -15,6 +15,7 @@ const runtimes = [
   { dsh: '0.2.2-rc.1', cordis: '4.1.0' },
   { dsh: '0.2.2-rc.3', cordis: '4.1.0' },
   { dsh: '0.2.2-rc.5', cordis: '4.1.0' },
+  { dsh: '0.3.0-rc.3', cordis: '4.2.1' },
 ]
 const tempRoot = path.resolve(os.tmpdir())
 function run(args, work) {

@@ -1,10 +1,11 @@
-## [1.3.0] - 2026-12-17
+## [1.3.0] - 2026-12-20
 
 ### Added
 
-- Support DeepSeek Harness Desktop 0.3.0-rc.3 with `@deepseek-ai/dsh-tools` 0.3.0-rc.3 and Cordis 4.2.1, retaining all four verified 0.2.x host baselines.
-- Build and test the complete 0.3.0-rc.3 peer graph in the main CI job and re-run all four older host graphs in isolated compatibility workspaces.
+- Support DeepSeek Harness Desktop 0.3.0-rc.3 and 0.3.0-rc.4 with matching `@deepseek-ai/dsh-tools` versions and Cordis 4.2.1, retaining all four verified 0.2.x host baselines.
+- Build and test the complete 0.3.0-rc.4 peer graph in the main CI job and re-run all five older host graphs in isolated compatibility workspaces.
 - Validate tool registration, canonical output rendering, strict argument checks, configuration normalization, and the hosted UI slot integration against the new runtime packages.
+- The 0.3.0-rc.4 tool and UI slot implementations are unchanged from rc.3; retain strict argument validation and explicit host compatibility checks.
 
 ## [1.1.0] - 2026-11-06
 
